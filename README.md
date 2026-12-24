@@ -1,16 +1,15 @@
-# mindful
+# Mindful Mom, Mindful Baby
 
-A new Flutter project.
+An offline antenatal mindfulness app for Android, built with Flutter.
+There are no accounts. The user enters a name and an optional profile photo, and
+everything is stored on the device.
 
-## Getting Started
+    flutter run
+    flutter test
 
-This project is a starting point for a Flutter application.
+- `lib/data/app_state.dart`: saved data
+- `lib/data/content.dart`: activity and article text (draft, needs clinical review)
+- `lib/screens/`: one file per screen
+- `prototype/mockup/mockup.pdf`: the original design
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Fonts: Mali and Nunito, under the SIL Open Font License (see `assets/fonts/`).
