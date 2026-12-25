@@ -51,6 +51,12 @@ class AppState extends ChangeNotifier {
   final Map<String, Mood> moods = {};
   final Map<String, Set<String>> activities = {};
   final Set<String> articlesRead = {};
+
+  /// Written answers and picks from the activities, by question.
+  final Map<String, String> answers = {};
+
+  /// Activity id picked for each program week that lets the user choose.
+  final Map<int, String> weeklyChoices = {};
   final Map<String, ReminderSetting> reminders = {...defaultReminders};
 
   bool get isSetUp => startedOn != null && name.isNotEmpty;
@@ -70,6 +76,14 @@ class AppState extends ChangeNotifier {
 
   Set<String> get todayActivities =>
       activities[dayKey(DateTime.now())] ?? const {};
+
+  /// The program week today falls in. It keeps counting after week 8.
+  int get currentWeek {
+    final start = startedOn;
+    if (start == null) return 1;
+    final days = daysBetween(start, DateTime.now());
+    return days < 0 ? 1 : days ~/ 7 + 1;
+  }
 
   /// Program weeks (1 to 8) with at least one finished activity.
   Set<int> get completedWeeks {
@@ -134,6 +148,18 @@ class AppState extends ChangeNotifier {
     return _save();
   }
 
+  Future<void> chooseActivity(int week, String id) {
+    weeklyChoices[week] = id;
+    return _save();
+  }
+
+  /// Does not notify: it runs on every key press, and only the field that is
+  /// being edited shows the answer.
+  Future<void> setAnswer(String key, String value) {
+    value.isEmpty ? answers.remove(key) : answers[key] = value;
+    return _persist();
+  }
+
   Future<void> markArticleRead(String id) async {
     if (articlesRead.add(id)) await _save();
   }
@@ -151,8 +177,12 @@ class AppState extends ChangeNotifier {
     return copy.path;
   }
 
-  Future<void> _save() async {
+  Future<void> _save() {
     notifyListeners();
+    return _persist();
+  }
+
+  Future<void> _persist() async {
     await _prefs.setString(
       _key,
       jsonEncode({
@@ -163,6 +193,8 @@ class AppState extends ChangeNotifier {
         'moods': moods.map((k, v) => MapEntry(k, v.name)),
         'activities': activities.map((k, v) => MapEntry(k, v.toList())),
         'read': articlesRead.toList(),
+        'answers': answers,
+        'choices': weeklyChoices.map((k, v) => MapEntry('$k', v)),
         'reminders': reminders.map(
           (k, v) => MapEntry(k, {'on': v.enabled, 'at': v.minutes}),
         ),
@@ -185,6 +217,13 @@ class AppState extends ChangeNotifier {
       (k, v) => activities[k] = {...(v as List).cast<String>()},
     );
     articlesRead.addAll((json['read'] as List).cast<String>());
+    // These two are missing in data saved by earlier versions.
+    answers.addAll(
+      (json['answers'] as Map<String, dynamic>? ?? const {}).cast(),
+    );
+    (json['choices'] as Map<String, dynamic>? ?? const {}).forEach(
+      (k, v) => weeklyChoices[int.parse(k)] = v as String,
+    );
     (json['reminders'] as Map<String, dynamic>).forEach(
       (k, v) => reminders[k] = ReminderSetting(
         enabled: v['on'] as bool,

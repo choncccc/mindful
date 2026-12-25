@@ -2,28 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindful/data/app_state.dart';
 import 'package:mindful/main.dart';
+import 'package:mindful/screens/activities_screen.dart';
 import 'package:mindful/screens/home_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<AppState> loadState() async =>
-    AppState(await SharedPreferences.getInstance());
-
-Future<void> launch(WidgetTester tester, AppState state) async {
-  await tester.pumpWidget(MindfulApp(state: state));
-  await tester.pump(const Duration(seconds: 3));
-  await tester.pumpAndSettle();
-}
-
-void usePhone(WidgetTester tester, Size size, {double textScale = 1}) {
-  tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = size;
-  tester.platformDispatcher.textScaleFactorTestValue = textScale;
-  // The floating picture loops, so pumpAndSettle would never return.
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      const FakeAccessibilityFeatures(disableAnimations: true);
-  addTearDown(tester.view.reset);
-  addTearDown(tester.platformDispatcher.clearAllTestValues);
-}
+import 'helpers.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -71,13 +54,106 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Breathing Exercise'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text("I've finished"), 200);
+    await scrollTo(tester, find.text("I've finished"));
     await tester.tap(find.text("I've finished"));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
     expect(find.text('1 of 8 weeks completed'), findsOneWidget);
+    expect(find.text('Music Therapy'), findsOneWidget);
+    expect(find.text('Maintaining Mindfulness'), findsOneWidget);
   });
+
+  testWidgets('future weeks stay locked until their week begins', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(411, 1600));
+    final now = DateTime.now();
+    final state = await loadState();
+    await state.finishSetup(name: 'Ella');
+    // Finishing the activity early does not open the next week.
+    await state.completeActivity('breathing');
+    state.startedOn = DateTime(now.year, now.month, now.day - 6);
+    await launch(tester, state);
+    await tester.tap(find.text('Activities'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.lock_rounded), findsNWidgets(7));
+
+    await tester.tap(find.text('Body Scan Exercise'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActivityScreen), findsNothing);
+    expect(find.text('Week 2 opens when week 1 is finished.'), findsOneWidget);
+    await tester.tap(find.text('Maintaining Mindfulness'));
+    await tester.pumpAndSettle();
+    expect(find.text('Week 8 opens when week 7 is finished.'), findsOneWidget);
+
+    state.startedOn = DateTime(now.year, now.month, now.day - 7);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.lock_rounded), findsNWidgets(6));
+    await tester.tap(find.text('Body Scan Exercise'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActivityScreen), findsOneWidget);
+  });
+
+  for (final (size, scale) in [
+    (const Size(411, 914), 1.0),
+    (const Size(320, 568), 1.6),
+  ]) {
+    testWidgets('week 8 and later ask for a choice, $size', (tester) async {
+      usePhone(tester, size, textScale: scale);
+      const question = 'Which activity would you like to practice this week?';
+      final now = DateTime.now();
+      final state = await loadState();
+      await state.finishSetup(name: 'Ella');
+
+      state.startedOn = DateTime(now.year, now.month, now.day - 48);
+      await launch(tester, state);
+      expect(state.currentWeek, 7);
+      expect(find.text(question), findsNothing);
+
+      // A new week begins while the app is in the background.
+      Future<void> resume() async {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      for (final (week, title) in [
+        (8, 'Music Therapy'),
+        (9, 'Stress Management'),
+      ]) {
+        state.startedOn = DateTime(
+          now.year,
+          now.month,
+          now.day - 7 * (week - 1),
+        );
+        await resume();
+        expect(find.text(question), findsOneWidget);
+        await tester.ensureVisible(find.text(title));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(title));
+        await tester.pumpAndSettle();
+        expect(find.text(question), findsNothing);
+        await resume();
+        expect(find.text(question), findsNothing);
+      }
+
+      expect((await loadState()).weeklyChoices, {
+        8: 'music_therapy',
+        9: 'stress_management',
+      });
+      await tester.tap(find.byIcon(Icons.spa_rounded).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Week 9 • This week'), findsOneWidget);
+      expect(find.text('Your choice: Stress Management'), findsOneWidget);
+    });
+  }
 
   for (final (size, scale) in [
     (const Size(320, 568), 1.0),
@@ -110,7 +186,7 @@ void main() {
         await tap(find.byIcon(icon).last);
         if (icon == Icons.bar_chart_rounded) {
           await tap(find.text('Mood'));
-          await tap(find.text('PMS'));
+          expect(find.text('PMS'), findsNothing);
         }
       }
       await tap(find.byIcon(Icons.home_rounded));
@@ -145,6 +221,8 @@ void main() {
 
     await tester.tap(find.text('Breathing Exercise'));
     await frames(1500);
+    await scrollTo(tester, find.text('Start breathing'));
+    await frames(300);
     await tester.tap(find.text('Start breathing'));
     await frames(1000);
     expect(find.text('Breathe in'), findsOneWidget);
@@ -166,6 +244,8 @@ void main() {
     await tester.tap(find.text('Activities'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Breathing Exercise'));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text('Start breathing'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start breathing'));
     await tester.pump();

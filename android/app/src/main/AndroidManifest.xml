@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Keeps the Music Therapy songs playing when the screen turns off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application
         android:label="Mindful Mom"
         android:allowBackup="false"

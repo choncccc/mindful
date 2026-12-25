@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/app_state.dart';
+import '../data/content.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
@@ -28,8 +30,46 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   AppTab _tab = AppTab.home;
+
+  /// The last week the user was asked about, so closing the prompt is
+  /// respected until the app is next started.
+  int? _askedWeek;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askForChoice());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    setState(() {}); // A new week may have begun while in the background.
+    _askForChoice();
+  }
+
+  void _askForChoice() {
+    // Do not interrupt an activity or another open screen.
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final state = AppScope.read(context);
+    final week = state.currentWeek;
+    if (week < firstChoiceWeek ||
+        week == _askedWeek ||
+        state.weeklyChoices.containsKey(week)) {
+      return;
+    }
+    _askedWeek = week;
+    showWeeklyChoice(context);
+  }
 
   void _open(AppTab tab) => setState(() => _tab = tab);
   void _goHome() => _open(AppTab.home);

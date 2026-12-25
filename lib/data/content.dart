@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'weekly_activities.dart';
+
+export 'weekly_activities.dart';
+
 /// Draft wording. A maternal health professional should review it before the
 /// app is given to patients.
 class Activity {
@@ -11,7 +15,7 @@ class Activity {
     this.accent,
     this.tint,
     this.card,
-    this.steps,
+    this.sections,
   );
 
   final String id;
@@ -21,10 +25,81 @@ class Activity {
   final Color accent;
   final Color tint;
   final Color card;
-  final List<String> steps;
+  final List<Section> sections;
 }
 
-const activities = [
+/// One card on an activity's page.
+class Section {
+  const Section(
+    this.heading, {
+    this.label,
+    this.body,
+    this.points = const [],
+    this.numbered = false,
+    this.songs = const [],
+    this.questions = const [],
+    this.breathingGuide = false,
+    this.collapsed = false,
+  });
+
+  /// May be empty, unless [collapsed].
+  final String heading;
+
+  /// Small text above the heading.
+  final String? label;
+  final String? body;
+
+  /// A title, which may be empty, and its text.
+  final List<(String, String)> points;
+  final bool numbered;
+  final List<Song> songs;
+  final List<Question> questions;
+  final bool breathingGuide;
+
+  /// Shows only the heading until tapped.
+  final bool collapsed;
+}
+
+class Song {
+  const Song(this.title, this.artist, this.file);
+
+  final String title;
+  final String artist;
+
+  /// Name of the file in assets/music.
+  final String file;
+}
+
+/// Asks for a written answer, or for a pick when there are [options].
+class Question {
+  const Question(
+    this.id,
+    this.text, {
+    this.options = const [],
+    this.multiple = false,
+  });
+
+  /// Unique within the activity. Saved answers use it, so do not change it.
+  final String id;
+  final String text;
+  final List<String> options;
+
+  /// Shows checkboxes, so that more than one option can be picked.
+  final bool multiple;
+}
+
+/// The option that also asks for a written answer.
+const otherOption = 'Iba pa';
+
+/// From this week on, the user picks one of [weeklyActivities] every week.
+const firstChoiceWeek = 8;
+const choiceWeekTitle = 'Maintaining Mindfulness';
+
+String weekTitle(int week) =>
+    week < firstChoiceWeek ? weeklyActivities[week - 1].title : choiceWeekTitle;
+
+/// Extra practices that do not belong to a program week.
+const moreActivities = [
   Activity(
     'introduction',
     'Introduction',
@@ -34,11 +109,23 @@ const activities = [
     Color(0xFFD5F2EC),
     Color(0xFFF1FEFB),
     [
-      'Mindfulness means noticing the present moment with kindness, without '
-          'judging it.',
-      'There is no right way to feel. If your mind wanders, gently bring it '
-          'back.',
-      'A few minutes a day is a good place to start.',
+      Section(
+        '',
+        numbered: true,
+        points: [
+          (
+            '',
+            'Mindfulness means noticing the present moment with kindness, without '
+                'judging it.',
+          ),
+          (
+            '',
+            'There is no right way to feel. If your mind wanders, gently bring it '
+                'back.',
+          ),
+          ('', 'A few minutes a day is a good place to start.'),
+        ],
+      ),
     ],
   ),
   Activity(
@@ -50,10 +137,16 @@ const activities = [
     Color(0xFFE3D8FB),
     Color(0xFFF7F3FF),
     [
-      'Find a quiet place and sit or lie in a comfortable position.',
-      'Notice the sounds around you, near and far.',
-      'Bring your attention to your breath, then to your baby.',
-      'When you are ready, slowly return to the room.',
+      Section(
+        '',
+        numbered: true,
+        points: [
+          ('', 'Find a quiet place and sit or lie in a comfortable position.'),
+          ('', 'Notice the sounds around you, near and far.'),
+          ('', 'Bring your attention to your breath, then to your baby.'),
+          ('', 'When you are ready, slowly return to the room.'),
+        ],
+      ),
     ],
   ),
   Activity(
@@ -65,41 +158,16 @@ const activities = [
     Color(0xFFCFE5FC),
     Color(0xFFF0F8FF),
     [
-      'Stop what you are doing for a moment.',
-      'Take one slow, comfortable breath.',
-      'Notice how you feel right now.',
-      'Carry on when you are ready.',
-    ],
-  ),
-  Activity(
-    'breathing',
-    'Breathing Exercise',
-    'Practice your breath.',
-    Icons.air_rounded,
-    Color(0xFFB23585),
-    Color(0xFFFFD3E2),
-    Color(0xFFFFF0F4),
-    [
-      'Rest one hand on your belly.',
-      'Breathe in gently through your nose.',
-      'Breathe out slowly, a little longer than you breathed in.',
-      'Repeat for a few breaths. Do not hold your breath. If you feel dizzy, '
-          'stop and breathe normally.',
-    ],
-  ),
-  Activity(
-    'body_scan',
-    'Body Scan',
-    'Notice your body.',
-    Icons.self_improvement_rounded,
-    Color(0xFF7A3DB8),
-    Color(0xFFEAD6FC),
-    Color(0xFFF7F3FF),
-    [
-      'Get comfortable, sitting or lying on your side.',
-      'Bring your attention to your feet, then slowly up to your legs, belly, '
-          'shoulders and face.',
-      'Where you notice tightness, let it soften as you breathe out.',
+      Section(
+        '',
+        numbered: true,
+        points: [
+          ('', 'Stop what you are doing for a moment.'),
+          ('', 'Take one slow, comfortable breath.'),
+          ('', 'Notice how you feel right now.'),
+          ('', 'Carry on when you are ready.'),
+        ],
+      ),
     ],
   ),
   Activity(
@@ -111,9 +179,15 @@ const activities = [
     Color(0xFFFFD5D2),
     Color(0xFFFFF0EE),
     [
-      'Think of one small thing that went well today.',
-      'Think of someone who has supported you.',
-      'Think of one thing you appreciate about yourself.',
+      Section(
+        '',
+        numbered: true,
+        points: [
+          ('', 'Think of one small thing that went well today.'),
+          ('', 'Think of someone who has supported you.'),
+          ('', 'Think of one thing you appreciate about yourself.'),
+        ],
+      ),
     ],
   ),
   Activity(
@@ -125,9 +199,15 @@ const activities = [
     Color(0xFFD3F0E2),
     Color(0xFFEFFBF5),
     [
-      'Close your eyes and picture a place where you feel safe.',
-      'Notice its colors, sounds and scents.',
-      'Imagine yourself there with your baby, calm and cared for.',
+      Section(
+        '',
+        numbered: true,
+        points: [
+          ('', 'Close your eyes and picture a place where you feel safe.'),
+          ('', 'Notice its colors, sounds and scents.'),
+          ('', 'Imagine yourself there with your baby, calm and cared for.'),
+        ],
+      ),
     ],
   ),
 ];

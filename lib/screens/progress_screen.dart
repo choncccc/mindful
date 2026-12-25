@@ -7,7 +7,7 @@ import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import 'learn_screen.dart';
 
-enum _Section { overview, mood, pms, learn }
+enum _Section { overview, mood, learn }
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key, required this.onBack});
@@ -42,7 +42,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     label: switch (section) {
                       _Section.overview => 'Overview',
                       _Section.mood => 'Mood',
-                      _Section.pms => 'PMS',
                       _Section.learn => 'Learn',
                     },
                     selected: section == _section,
@@ -74,9 +73,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
             children: switch (_section) {
               _Section.overview => _overview(state),
               _Section.mood => _mood(state),
-              _Section.pms => const [
-                SoftCard(child: Text('This section is coming soon.')),
-              ],
               _Section.learn => [
                 _Title(
                   'Your reading',
@@ -98,13 +94,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
         'Activity History',
         '${weeks.length} of ${AppState.programWeeks} weeks completed',
       ),
-      Row(
-        children: [
-          for (var w = 1; w <= AppState.programWeeks; w++)
-            Expanded(
-              child: _WeekMark(week: w, done: weeks.contains(w)),
-            ),
-        ],
+      SoftCard(
+        child: Column(
+          children: [
+            for (var w = 1; w <= AppState.programWeeks; w++)
+              _WeekMark(week: w, done: weeks.contains(w)),
+          ],
+        ),
       ),
       const SizedBox(height: 28),
       const _Title('Mood Tracker', 'How are you feeling today?'),
@@ -248,40 +244,52 @@ class _WeekMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Week $week, ${done ? 'completed' : 'not completed'}',
+    label:
+        'Week $week, ${weekTitle(week)}, ${done ? 'completed' : 'not completed'}',
     excludeSemantics: true,
-    child: Column(
-      children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 400),
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: done ? AppColors.green : const Color(0xFFE2D5D3),
-          ),
-          child: AnimatedScale(
-            scale: done ? 1 : 0,
-            duration: const Duration(milliseconds: 450),
-            curve: Curves.easeOutBack,
-            child: const Icon(
-              Icons.check_rounded,
-              size: 20,
-              color: Colors.white,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 400),
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: done ? AppColors.green : const Color(0xFFE2D5D3),
+            ),
+            child: AnimatedScale(
+              scale: done ? 1 : 0,
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOutBack,
+              child: const Icon(
+                Icons.check_rounded,
+                size: 20,
+                color: Colors.white,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 6),
-        FittedBox(
-          child: Text(
-            'Week\n$week',
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(fontSize: 12),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Week $week',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                Text(
+                  weekTitle(week),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleMedium?.copyWith(color: AppColors.navy),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

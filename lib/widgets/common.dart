@@ -250,8 +250,10 @@ class ListCard extends StatelessWidget {
     required this.tint,
     required this.title,
     required this.subtitle,
+    this.label,
     this.color = AppColors.cream,
     this.done = false,
+    this.locked = false,
     this.heroTag,
     required this.onTap,
   });
@@ -261,15 +263,21 @@ class ListCard extends StatelessWidget {
   final Color tint;
   final String title;
   final String subtitle;
+
+  /// Small text above the title.
+  final String? label;
   final Color color;
   final bool done;
+
+  /// Faded with a padlock. [onTap] still runs, so it can say why.
+  final bool locked;
   final String? heroTag;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Padding(
+    final card = Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: SoftCard(
         color: color,
@@ -288,6 +296,14 @@ class ListCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (label != null)
+                    Text(
+                      label!,
+                      style: text.bodySmall?.copyWith(
+                        color: iconColor,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   Text(
                     title,
                     style: text.titleMedium?.copyWith(color: AppColors.navy),
@@ -308,6 +324,13 @@ class ListCard extends StatelessWidget {
                       color: AppColors.green,
                       semanticLabel: 'Done',
                     )
+                  : locked
+                  ? const Icon(
+                      Icons.lock_rounded,
+                      key: ValueKey('locked'),
+                      color: AppColors.navy,
+                      semanticLabel: 'Locked',
+                    )
                   : const Icon(
                       Icons.chevron_right_rounded,
                       key: ValueKey('open'),
@@ -318,6 +341,7 @@ class ListCard extends StatelessWidget {
         ),
       ),
     );
+    return locked ? Opacity(opacity: .6, child: card) : card;
   }
 }
 
